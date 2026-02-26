@@ -1,0 +1,20 @@
+{
+  "name": "pi-mcp-server",
+  "version": "1.0.0",
+  "description": "Raspberry Pi MCP Server with tools for shell, files, GPIO, Docker, system management, and memory",
+  "type": "module",
+  "scripts": {
+    "build": "tsc",
+    "start": "node dist/index.js",
+    "dev": "tsx src/index.ts"
+  },
+  "dependencies": {
+    "@modelcontextprotocol/sdk": "^1.0.0",
+    "zod": "^3.22.0"
+  },
+  "devDependencies": {
+    "typescript": "^5.3.0",
+    "tsx": "^4.7.0",
+    "@types/node": "^20.10.0"
+  }
+}
