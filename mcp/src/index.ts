@@ -513,17 +513,20 @@ server.registerTool(
 server.registerTool(
   "docker_ps",
   {
-    description: "List Docker containers.",
+    description: "List Docker containers. Returns error if Docker is not installed.",
     inputSchema: { all: z.boolean().optional().default(false) },
     annotations: { readOnlyHint: true, destructiveHint: false },
   },
   async ({ all }) => {
     try {
       const allFlag = all ? "-a" : "";
-      const { stdout } = await execAsync(`docker ps ${allFlag} --format "table {{.ID}}\\t{{.Image}}\\t{{.Status}}\\t{{.Ports}}"`);
+      const { stdout, stderr } = await execAsync(`docker ps ${allFlag} --format "table {{.ID}}\\t{{.Image}}\\t{{.Status}}\\t{{.Ports}}"`);
+      if (stderr.includes("not found") || !stdout) {
+        return { content: [{ type: "text", text: "Docker is not installed. Install with: sudo apt install docker.io" }], isError: true };
+      }
       return { content: [{ type: "text", text: stdout || "No containers" }] };
     } catch (err: any) {
-      return { content: [{ type: "text", text: `Error: ${err.message}` }], isError: true };
+      return { content: [{ type: "text", text: `Docker not available: ${err.message}` }], isError: true };
     }
   }
 );
@@ -540,7 +543,7 @@ server.registerTool(
       const { stdout } = await execAsync(`docker logs ${follow ? "-f" : ""} --tail ${lines} ${container}`, { timeout: follow ? 30000 : 10000 });
       return { content: [{ type: "text", text: `=== Logs: ${container} ===\n${stdout}` }] };
     } catch (err: any) {
-      return { content: [{ type: "text", text: `Error: ${err.message}` }], isError: true };
+      return { content: [{ type: "text", text: `Docker not available: ${err.message}` }], isError: true };
     }
   }
 );
@@ -557,7 +560,7 @@ server.registerTool(
       const { stdout } = await execAsync(`docker stats ${all ? "-a" : ""} --no-stream --format "table {{.Container}}\\t{{.CPUPerc}}\\t{{.MemUsage}}\\t{{.NetIO}}\\t{{.BlockIO}}"`);
       return { content: [{ type: "text", text: stdout || "No containers" }] };
     } catch (err: any) {
-      return { content: [{ type: "text", text: `Error: ${err.message}` }], isError: true };
+      return { content: [{ type: "text", text: `Docker not available: ${err.message}` }], isError: true };
     }
   }
 );
@@ -678,7 +681,11 @@ server.registerTool(
   },
   async ({ proto }) => {
     try {
-      const { stdout } = await execAsync(`ss -${proto} -tunp`);
+      let cmd = proto === "all" ? "ss -tun" : `ss -t${proto === "tcp" ? "": "u"}`;
+      const { stdout, stderr } = await execAsync(cmd);
+      if (stderr.includes("invalid option")) {
+        return { content: [{ type: "text", text: "ss command not fully supported on this system. Try: netstat -tuln" }], isError: true };
+      }
       return { content: [{ type: "text", text: stdout }] };
     } catch (err: any) {
       return { content: [{ type: "text", text: `Error: ${err.message}` }], isError: true };
@@ -689,16 +696,19 @@ server.registerTool(
 server.registerTool(
   "fail2ban_status",
   {
-    description: "Get Fail2Ban status.",
+    description: "Get Fail2Ban status. Returns error if Fail2Ban is not installed.",
     inputSchema: { jail: z.string().optional() },
     annotations: { readOnlyHint: true, destructiveHint: false },
   },
   async ({ jail }) => {
     try {
-      const { stdout } = await execAsync(`sudo fail2ban-client status ${jail || "sshd"}`);
+      const { stdout, stderr } = await execAsync(`sudo fail2ban-client status ${jail || "sshd"} 2>&1`);
+      if (stderr.includes("not found") || stdout.includes("not found")) {
+        return { content: [{ type: "text", text: "Fail2Ban is not installed. Install with: sudo apt install fail2ban" }], isError: true };
+      }
       return { content: [{ type: "text", text: stdout }] };
     } catch (err: any) {
-      return { content: [{ type: "text", text: `Error: ${err.message}` }], isError: true };
+      return { content: [{ type: "text", text: `Fail2Ban not available: ${err.message}` }], isError: true };
     }
   }
 );
