@@ -6,6 +6,7 @@ Pi Telegram Bot - AI-powered bot with MCP tool access
 import os
 import json
 import re
+import subprocess
 import requests
 from telegram import Update
 from telegram.ext import Application, MessageHandler, filters, ContextTypes, CommandHandler, ConversationHandler
@@ -102,10 +103,29 @@ async def help_command(update: Update, context: ContextTypes.DEFAULT_TYPE):
         "/backup - List backups\n"
         "/docker [ps] - Docker containers\n"
         "/logs <service> - Service logs\n"
+        "/update - Update Pi Homelab to latest version\n"
         "/reboot - Reboot Pi (confirms first)\n"
         "/shutdown - Shutdown Pi (confirms first)\n\n"
         "💬 Chat with AI: Just send a message!"
     )
+
+async def update_command(update: Update, context: ContextTypes.DEFAULT_TYPE):
+    """Update Pi Homelab Starter to latest version."""
+    await update.message.reply_text("🔄 Updating Pi Homelab Starter...\n\nThis may take a minute.")
+    
+    try:
+        result = subprocess.run(
+            ["bash", "-c", "$HOME/.pi-homelab/scripts/update.sh"],
+            capture_output=True,
+            text=True,
+            timeout=300
+        )
+        output = result.stdout + result.stderr
+        await update.message.reply_text(f"✅ Update complete!\n\n{output[:4000]}")
+    except subprocess.TimeoutExpired:
+        await update.message.reply_text("❌ Update timed out")
+    except Exception as e:
+        await update.message.reply_text(f"❌ Update failed: {str(e)}")
 
 async def stats_command(update: Update, context: ContextTypes.DEFAULT_TYPE):
     result = call_mcp_tool("system_stats", {})
@@ -200,6 +220,7 @@ def main():
     app.add_handler(CommandHandler("backup", backup_command))
     app.add_handler(CommandHandler("docker", docker_command))
     app.add_handler(CommandHandler("logs", logs_command))
+    app.add_handler(CommandHandler("update", update_command))
     
     conv_handler = ConversationHandler(
         entry_points=[CommandHandler("reboot", reboot_command), CommandHandler("shutdown", shutdown_command)],

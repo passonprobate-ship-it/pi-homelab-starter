@@ -740,6 +740,23 @@ server.registerTool(
 );
 
 server.registerTool(
+  "homelab_update",
+  {
+    description: "Update Pi Homelab Starter to latest version from GitHub and create a backup.",
+    inputSchema: {},
+    annotations: { readOnlyHint: false, destructiveHint: false },
+  },
+  async () => {
+    try {
+      const { stdout, stderr } = await execAsync("bash $HOME/.pi-homelab/scripts/update.sh", { timeout: 300000 });
+      return { content: [{ type: "text", text: stdout + (stderr ? "\n" + stderr : "") }] };
+    } catch (err: any) {
+      return { content: [{ type: "text", text: `Error: ${err.message}` }], isError: true };
+    }
+  }
+);
+
+server.registerTool(
   "nginx_reload",
   {
     description: "Reload nginx.",

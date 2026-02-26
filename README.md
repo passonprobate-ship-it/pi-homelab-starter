@@ -57,6 +57,9 @@ curl -fsSL https://raw.githubusercontent.com/passonprobate-ship-it/pi-homelab-st
 # Check status
 ~/.pi-homelab/scripts/status.sh
 
+# Update to latest version
+~/.pi-homelab/scripts/update.sh
+
 # Restart all services
 ~/.pi-homelab/scripts/restart.sh
 
@@ -82,11 +85,13 @@ sudo journalctl -u telegram-bot -f
 - `backup_list`, `backup_complete`, `backup_delete` - Backup management
 - `network_status`, `ping`, `tailscale_status` - Network tools
 - `system_reboot`, `system_shutdown` - System control
+- `homelab_update` - Update to latest version
 - And more...
 
 ## Telegram Bot Commands
 
 - `/start` - Start the bot
+- `/update` - Update Pi Homelab to latest version
 - `/stats` - System statistics
 - `/ps` - Running processes
 - `/network` - Network status
